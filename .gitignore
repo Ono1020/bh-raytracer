@@ -4,4 +4,6 @@
 *.png
 *.out
 *.txt
+!CMakeLists.txt
 .vscode/
+build/
