@@ -3,23 +3,22 @@
 #include "bh/Constants.h"
 #include "bh/math/Vec3.h"
 
-namespace bh
-{
+namespace bh {
 
 /**
  * @brief ブラックホール時空と降着円盤・計算領域のシーン設定。
  *
  * 単位系は幾何学単位系（c = 1, G = 1）を想定。
  */
-struct SceneConfig
-{
+struct SceneConfig {
   /// シュワルツシルト半径 r_g = 2GM/c^2（基準長）
   double rBH = 1.0;
 
   /// 計算領域の外側境界半径（この半径を超えた光線は無限遠へ脱出したとみなす）
   double worldSize = 30.0;
 
-  /// 降着円盤の内径（既定の rBH = 1.0 における ISCO 3.0 * rBH。rBH を変更する場合は必要に応じて調整すること）
+  /// 降着円盤の内径（既定の rBH = 1.0 における ISCO 3.0 * rBH。rBH
+  /// を変更する場合は必要に応じて調整すること）
   double rAccretionIn = 3.0;
 
   /// 降着円盤の外径
@@ -32,8 +31,7 @@ struct SceneConfig
 /**
  * @brief 測地線数値積分（RK4）のパラメータ設定。
  */
-struct IntegratorConfig
-{
+struct IntegratorConfig {
   /// アフィンパラメータの刻み幅
   double dLambda = 0.01;
 
@@ -44,8 +42,7 @@ struct IntegratorConfig
 /**
  * @brief ピンホールカメラおよび出力画像の解像度設定。
  */
-struct CameraConfig
-{
+struct CameraConfig {
   Vec3 position{0.0, -10.0, 1.0};
   Vec3 lookAt{0.0, 0.0, 0.0};
   Vec3 vup{0.0, 0.0, 1.0};
@@ -58,12 +55,12 @@ struct CameraConfig
 /**
  * @brief 標準軌道表（GeodesicTable）の構築パラメータ設定。
  */
-struct TableConfig
-{
+struct TableConfig {
   /// 軌道表に収録する衝突パラメータの下限（これ未満は RK4 フォールバック）
   double bMin = 0.05;
 
-  /// 軌道表に収録する衝突パラメータの上限（これを超える b は弱場1次摂動解で評価）
+  /// 軌道表に収録する衝突パラメータの上限（これを超える b
+  /// は弱場1次摂動解で評価）
   double bMax = 20.0;
 
   /// [bMin, effectiveBMax] 間の等間隔サンプル数
@@ -84,11 +81,12 @@ struct TableConfig
   /// 軌道ごとの角度刻み幅上限
   double stepPhi = 0.002;
 
-  /// 小 b 領域で 1 ステップあたりの Δu を抑えるための刻み幅係数 (dPhi <= maxDeltaU * b)
+  /// 小 b 領域で 1 ステップあたりの Δu を抑えるための刻み幅係数 (dPhi <=
+  /// maxDeltaU * b)
   double maxDeltaU = 0.002;
 
   /// effectiveBMax を境界値 R_max / sqrt(1 - r_g / R_max) から離す安全マージン
   double bMaxMargin = 1e-4;
 };
 
-} // namespace bh
+}  // namespace bh

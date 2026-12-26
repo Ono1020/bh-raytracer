@@ -15,14 +15,16 @@ inline double evalTableBranchU(
     bool reverseRead,
     double psi)
 {
+  // 内向き光線は標準軌道を順方向（phiStart + psi）、外向き光線は時間反転対称性により逆方向（phiStart - psi）に参照する
   const double phi = reverseRead ? (phiStart - psi) : (phiStart + psi);
   return orb.sampleUAtPhi(phi);
 }
 
 inline double computeWeakFieldCosTheta(double b, double rG, double u)
 {
-  // 1次摂動解: (r_g / (2b^2)) c^2 - (1/b) c + (u - r_g / b^2) = 0
-  // 桁落ち回避のため有理化した根を選択する
+  // 弱場1次摂動解 u(theta) = cos(theta)/b + r_g/(2*b^2)*(1 + sin^2(theta)) を cos(theta) について整理した2次方程式:
+  //   (r_g / (2*b^2)) * c^2 - (1/b) * c + (u - r_g / b^2) = 0
+  // r_g / b << 1 で通常解の公式が桁落ちするのを防ぐため、分子を有理化した安定形式を用いる
   const double shifted = u - rG / (b * b);
   const double disc = std::max(0.0, 1.0 - 2.0 * rG * shifted);
   const double cosVal = (2.0 * b * shifted) / (1.0 + std::sqrt(disc));
@@ -259,6 +261,7 @@ EvaluatedTrajectory TrajectoryEvaluator::evaluate(const Vec3 &pos, const Vec3 &d
   const double uMin = 1.0 / rMax;
 
   // 1. b > b_max の領域は一般相対論の1次摂動解（弱場近似）を適用
+  // theta = 0 が最接近点、theta < 0 が内向き側、theta > 0 が外向き側に対応する
   if (b > table_.bMax())
   {
     const double cosStart = computeWeakFieldCosTheta(b, rG, uCam);
@@ -269,6 +272,7 @@ EvaluatedTrajectory TrajectoryEvaluator::evaluate(const Vec3 &pos, const Vec3 &d
   }
 
   // 2. b_min <= b <= b_max の領域は標準軌道表を参照
+  // 隣接2軌道 lo / hi を求め、それぞれの内向き区間で uCam に一致する開始位相 phiStart を取得する
   size_t loIdx = 0;
   size_t hiIdx = 0;
   double t = 0.0;

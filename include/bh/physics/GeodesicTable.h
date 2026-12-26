@@ -72,7 +72,7 @@ public:
       const SceneConfig &scene = SceneConfig{},
       const TableConfig &tableConfig = TableConfig{});
 
-  /// 衝突パラメータ b を挟む隣接2軌道のインデックスと補間係数 t in [0, 1] を求める
+  /// 衝突パラメータ b を挟む隣接2軌道のインデックスと補間係数 t in [0, 1] を求める（範囲外は false）
   bool findBracket(double b, size_t &loIdx, size_t &hiIdx, double &t) const;
 
   size_t size() const { return orbits_.size(); }
@@ -86,7 +86,10 @@ public:
   const TableConfig &tableConfig() const { return tableConfig_; }
 
 private:
+  /// b サンプル列を生成し、OpenMP 並列で全標準軌道を数値積分してテーブルを構築する
   void build();
+
+  /// 単一の衝突パラメータ b について R_max から内向きに RK4 積分を実行する
   StandardOrbit integrateOrbit(double b) const;
 
   SceneConfig scene_;

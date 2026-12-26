@@ -21,13 +21,15 @@
 namespace
 {
 
+/// レンダリング実行モード
 enum class RenderMode
 {
-  Table,
-  Rk4,
-  Benchmark
+  Table,    ///< 標準軌道表 + 弱場近似 + 必要時RK4フォールバック（高速）
+  Rk4,      ///< 従来の全ピクセル RK4 測地線積分（ベースライン）
+  Benchmark ///< Rk4 と Table を連続実行して速度倍率と画像差分統計を比較
 };
 
+/// コマンドライン引数の解析結果
 struct CliOptions
 {
   RenderMode mode = RenderMode::Table;
@@ -36,6 +38,7 @@ struct CliOptions
   bool showHelp = false;
 };
 
+/// Table モード描画時のモデル別ピクセル内訳統計
 struct TableRenderStats
 {
   long long tablePixels = 0;
@@ -44,6 +47,7 @@ struct TableRenderStats
   long long truncatedPixels = 0;
 };
 
+/// ピンホールカメラのスクリーン投影基底
 struct CameraBasis
 {
   bh::Vec3 pinholePos;
@@ -52,6 +56,7 @@ struct CameraBasis
   bh::Vec3 unitV;
 };
 
+/// CameraConfig からピンホール始点とスクリーン走査ベクトルを構築する
 CameraBasis buildCameraBasis(const bh::CameraConfig &camera)
 {
   const bh::Vec3 cameraDir = bh::unitVector(camera.lookAt - camera.position);
@@ -207,6 +212,7 @@ bool parseCli(int argc, char *argv[], CliOptions &opts)
   return true;
 }
 
+/// 従来の RK4 測地線積分で全ピクセルを描画し、所要時間（ms）を計測する
 std::vector<bh::Vec3> renderWithRk4(
     const bh::CameraConfig &camera,
     const bh::SceneConfig &scene,
@@ -241,6 +247,7 @@ std::vector<bh::Vec3> renderWithRk4(
   return colors;
 }
 
+/// 標準軌道表トレーサー（SceneTracer）で全ピクセルを描画し、モデル別件数と所要時間（ms）を計測する
 std::vector<bh::Vec3> renderWithTable(
     const bh::CameraConfig &camera,
     const bh::SceneTracer &tracer,
@@ -259,6 +266,7 @@ std::vector<bh::Vec3> renderWithTable(
 
   const auto startTime = std::chrono::steady_clock::now();
 
+  // スレッド間の競合を防ぐため、モデル別ピクセル件数は OpenMP reduction で集計する
 #pragma omp parallel for schedule(dynamic, 4) reduction(+ : tablePixels, weakFieldPixels, fallbackPixels, truncatedPixels)
   for (int i = 0; i < h; ++i)
   {
@@ -301,6 +309,7 @@ std::vector<bh::Vec3> renderWithTable(
   return colors;
 }
 
+/// ベンチマーク用にファイル名末尾（拡張子直前）へ "_rk4" 等のサフィックスを付与する
 std::string appendPathSuffix(const std::string &path, const std::string &suffix)
 {
   const size_t dotPos = path.rfind('.');
@@ -312,6 +321,7 @@ std::string appendPathSuffix(const std::string &path, const std::string &suffix)
   return path + suffix + ".png";
 }
 
+/// 基準画像（RK4）とテスト画像（Table）の 8-bit 量子化後のピクセル差分統計を出力する
 void printImageComparison(const std::vector<bh::Vec3> &refImg, const std::vector<bh::Vec3> &testImg)
 {
   const size_t totalPixels = refImg.size();

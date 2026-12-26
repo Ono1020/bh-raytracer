@@ -32,6 +32,7 @@ public:
     return EvaluatedTrajectory();
   }
 
+  /// 軌道表補間用のハンドルを生成する（useSingle=true の場合は b_c 跨ぎ対策として最近傍1軌道のみ使用）
   static EvaluatedTrajectory makeTable(
       const StandardOrbit *lo,
       const StandardOrbit *hi,
@@ -43,6 +44,7 @@ public:
       const Vec3 &e1,
       const Vec3 &e2);
 
+  /// 弱場1次摂動解（b > b_max）用のハンドルを生成する
   static EvaluatedTrajectory makeWeakField(
       double b,
       double rG,
@@ -103,6 +105,7 @@ class TrajectoryEvaluator
 public:
   explicit TrajectoryEvaluator(const GeodesicTable &table);
 
+  /// 光線始点 pos と単位方向 dir から軌跡を評価し、モデル非依存のハンドルを返す
   EvaluatedTrajectory evaluate(const Vec3 &pos, const Vec3 &dir) const;
 
   const GeodesicTable &table() const { return table_; }

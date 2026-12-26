@@ -19,8 +19,9 @@ struct UDeriv
 
 inline UDeriv evalGeodesicODE(double u, double v, double rG)
 {
-  // u = 1/r, v = du/dphi
-  // du/dphi = v, dv/dphi = -u + (3/2) * r_g * u^2
+  // シュヴァルツシルト時空における零測地線の軌道方程式（u = 1/r, v = du/dphi）:
+  //   d^2 u / dphi^2 + u = (3/2) * r_g * u^2
+  // 2階常微分方程式を 1階連立系 (du/dphi, dv/dphi) として評価する
   return {v, -u + 1.5 * rG * u * u};
 }
 
@@ -28,6 +29,8 @@ inline UDeriv evalGeodesicODE(double u, double v, double rG)
 
 bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
 {
+  // 内向き区間 [0, periapsisIdx] は u が単調増加（r が単調減少）しているため、
+  // uCam が [u(0), u_max] の範囲外ならこの軌道はカメラ半径に到達しない
   if (u.empty() || uCam < u.front() || uCam > uMax)
   {
     return false;
@@ -39,6 +42,7 @@ bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
     return true;
   }
 
+  // 単調増加区間 [0, periapsisIdx] に対して二分探索し、隣接2点間で逆線形補間を行う
   const auto beginIt = u.begin();
   const auto endIt = u.begin() + static_cast<std::ptrdiff_t>(periapsisIdx) + 1;
   const auto it = std::lower_bound(beginIt, endIt, uCam);
@@ -79,6 +83,7 @@ double StandardOrbit::sampleUAtPhi(double targetPhi) const
     return uEnd;
   }
 
+  // phi_i = i * dPhi の等間隔グリッドであるため、配列インデックスを O(1) で直接算出できる
   const size_t idx = static_cast<size_t>(targetPhi / dPhi);
   if (idx + 1 < u.size())
   {
@@ -88,6 +93,7 @@ double StandardOrbit::sampleUAtPhi(double targetPhi) const
   }
 
   // 末尾の端数区間 [(u.size() - 1) * dPhi, phiEnd]
+  // ステップ境界と終端が極めて近い場合はゼロ除算を避けて uEnd を直接返す
   const double lastPhi = static_cast<double>(u.size() - 1) * dPhi;
   const double segLen = phiEnd - lastPhi;
   if (segLen <= 1e-15)
@@ -106,6 +112,7 @@ GeodesicTable::GeodesicTable(const SceneConfig &scene, const TableConfig &tableC
 {
   const double rMax = scene_.worldSize;
   const double rG = scene_.rBH;
+  // R_max から内向きに入射できる接線限界 b_lim = R_max / sqrt(1 - r_g / R_max) を超えないよう安全クランプする
   const double boundaryBMax = rMax / std::sqrt(1.0 - rG / rMax) - tableConfig_.bMaxMargin;
   effectiveBMax_ = std::min(tableConfig_.bMax, boundaryBMax);
   build();
@@ -164,6 +171,7 @@ void GeodesicTable::build()
 
   orbits_.resize(uniqueB.size());
 
+  // 各衝突パラメータ b の軌道積分は完全に独立しているため、OpenMP で並列構築する
 #pragma omp parallel for schedule(dynamic, 4)
   for (size_t i = 0; i < uniqueB.size(); ++i)
   {
@@ -180,8 +188,11 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
 
   StandardOrbit orbit;
   orbit.b = b;
+  // 小 b 領域では初期傾き v ~ 1/b が大きくなるため、1 ステップあたりの Δu ≲ maxDeltaU を保ちつつ
+  // 軌道内は等間隔 dPhi を維持して O(1) 参照と空間解像度を両立する
   orbit.dPhi = std::min(tableConfig_.stepPhi, tableConfig_.maxDeltaU * b);
 
+  // 保存量エネルギー・角運動量の関係 (du/dphi)^2 = 1/b^2 - u^2 + r_g * u^3 より内向き初期速度 v0 >= 0 を算出
   const double u0 = uMin;
   const double v0Sq = std::max(0.0, 1.0 / (b * b) - u0 * u0 + rG * u0 * u0 * u0);
   const double v0 = std::sqrt(v0Sq);
@@ -200,6 +211,7 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
   const double h = orbit.dPhi;
   while (phiCurr < tableConfig_.maxPhi)
   {
+    // 4次ルンゲ＝クッタ法（RK4）により角度 h = dPhi だけ状態を進める
     const UDeriv k1 = evalGeodesicODE(uCurr, vCurr, rG);
     const UDeriv k2 = evalGeodesicODE(uCurr + 0.5 * h * k1.du, vCurr + 0.5 * h * k1.dv, rG);
     const UDeriv k3 = evalGeodesicODE(uCurr + 0.5 * h * k2.du, vCurr + 0.5 * h * k2.dv, rG);
@@ -280,6 +292,7 @@ bool GeodesicTable::findBracket(double b, size_t &loIdx, size_t &hiIdx, double &
     return false;
   }
 
+  // 昇順ソート済みの orbits_ から b 以上となる最初の要素を二分探索し、挟み込む2軌道と線形補間係数 t を得る
   const auto it = std::lower_bound(
       orbits_.begin(),
       orbits_.end(),

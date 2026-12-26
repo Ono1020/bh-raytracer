@@ -27,7 +27,10 @@ struct TraceResult
 };
 
 /**
- * @brief 軌跡評価層（TrajectoryEvaluator）を用いてシーンとの交差判定・シェーディングを行うトレーサー。
+ * @brief 軌跡評価層（TrajectoryEvaluator）と交差判定・シェーディング層を分離したトレーサー。
+ *
+ * 軌跡の計算方法（軌道表 / 弱場近似 / RK4フォールバック）を隠蔽し、
+ * 降着円盤との交差判定・ヒット位置（将来のUV計算用）・脱出方向ベクトル（将来の背景参照用）を統合する。
  */
 class SceneTracer
 {
@@ -36,9 +39,11 @@ public:
       const GeodesicTable &table,
       const IntegratorConfig &fallbackIntegrator = IntegratorConfig{});
 
+  /// 光線 (pos, dir) を追跡し、交差判定・シェーディング結果を返す
   TraceResult trace(const Vec3 &pos, const Vec3 &dir) const;
 
 private:
+  /// 軌道表・弱場近似の適用範囲外となった光線を既存の RK4 積分（bh::Ray）へフォールバックする
   TraceResult traceWithFallback(const Vec3 &pos, const Vec3 &dir) const;
 
   const GeodesicTable &table_;

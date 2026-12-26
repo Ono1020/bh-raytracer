@@ -46,6 +46,7 @@ TraceResult SceneTracer::trace(const Vec3 &pos, const Vec3 &dir) const
     psi0 -= constants::kPi;
   }
 
+  // 軌道終端まで半周（kPi）おきにすべての赤道面交差角を走査し、光子球近傍の高次リングも含めて判定する
   const double psiEnd = traj.psiEnd();
   for (double psi = psi0; psi <= psiEnd; psi += constants::kPi)
   {
