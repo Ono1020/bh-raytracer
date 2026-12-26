@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bh/Constants.h"
 #include "bh/math/Vec3.h"
 
 namespace bh
@@ -52,6 +53,42 @@ struct CameraConfig
   double fovDeg = 60.0;
   int imageWidth = 1000;
   int imageHeight = 1000;
+};
+
+/**
+ * @brief 標準軌道表（GeodesicTable）の構築パラメータ設定。
+ */
+struct TableConfig
+{
+  /// 軌道表に収録する衝突パラメータの下限（これ未満は RK4 フォールバック）
+  double bMin = 0.05;
+
+  /// 軌道表に収録する衝突パラメータの上限（これを超える b は弱場1次摂動解で評価）
+  double bMax = 20.0;
+
+  /// [bMin, effectiveBMax] 間の等間隔サンプル数
+  int uniformSamples = 600;
+
+  /// 臨界衝突パラメータ b_c の片側あたりの対数間隔サンプル数
+  int criticalSamplesPerSide = 120;
+
+  /// b_c 近傍対数サンプルの最小オフセット |b - b_c|
+  double criticalMinDelta = 1e-9;
+
+  /// b_c 近傍対数サンプルの最大オフセット |b - b_c|
+  double criticalMaxDelta = 0.5;
+
+  /// 軌道積分の打ち切り掃引角上限
+  double maxPhi = 8.0 * constants::kPi;
+
+  /// 軌道ごとの角度刻み幅上限
+  double stepPhi = 0.002;
+
+  /// 小 b 領域で 1 ステップあたりの Δu を抑えるための刻み幅係数 (dPhi <= maxDeltaU * b)
+  double maxDeltaU = 0.002;
+
+  /// effectiveBMax を境界値 R_max / sqrt(1 - r_g / R_max) から離す安全マージン
+  double bMaxMargin = 1e-4;
 };
 
 } // namespace bh
