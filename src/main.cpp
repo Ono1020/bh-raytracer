@@ -24,39 +24,59 @@ namespace
 /// レンダリング実行モード
 enum class RenderMode
 {
-  Table,    ///< 標準軌道表 + 弱場近似 + 必要時RK4フォールバック（高速）
-  Rk4,      ///< 従来の全ピクセル RK4 測地線積分（ベースライン）
-  Benchmark ///< Rk4 と Table を連続実行して速度倍率と画像差分統計を比較
+  /// 標準軌道表 + 弱場近似 + 必要時RK4フォールバック（高速）
+  Table,
+  /// 従来の全ピクセル RK4 測地線積分（ベースライン）
+  Rk4,
+  /// Rk4 と Table を連続実行して速度倍率と画像差分統計を比較
+  Benchmark
 };
 
 /// コマンドライン引数の解析結果
 struct CliOptions
 {
+  /// 実行モード（既定は Table）
   RenderMode mode = RenderMode::Table;
+  /// 出力先 PNG ファイルパス
   std::string outputPath = "output.png";
+  /// カメラ位置・注視点・画角・解像度設定
   bh::CameraConfig camera;
+  /// --help / -h 指定時に true
   bool showHelp = false;
 };
 
 /// Table モード描画時のモデル別ピクセル内訳統計
 struct TableRenderStats
 {
+  /// 標準軌道表で評価されたピクセル数
   long long tablePixels = 0;
+  /// 弱場1次摂動解（b > b_max）で評価されたピクセル数
   long long weakFieldPixels = 0;
+  /// 従来 RK4 積分へフォールバックしたピクセル数
   long long fallbackPixels = 0;
+  /// 最大掃引角到達により打ち切られたピクセル数
   long long truncatedPixels = 0;
 };
 
 /// ピンホールカメラのスクリーン投影基底
 struct CameraBasis
 {
+  /// 光線の開始座標（ピンホール位置）
   bh::Vec3 pinholePos;
+  /// スクリーン左下隅の基準3D座標
   bh::Vec3 basePoint;
+  /// 水平方向1ピクセルあたりの移動ベクトル
   bh::Vec3 unitH;
+  /// 垂直方向1ピクセルあたりの移動ベクトル
   bh::Vec3 unitV;
 };
 
-/// CameraConfig からピンホール始点とスクリーン走査ベクトルを構築する
+/**
+ * @brief CameraConfig からピンホール始点とスクリーン走査ベクトルを構築する。
+ *
+ * @param camera カメラ位置・注視点・焦点距離・画角・解像度設定
+ * @return ピンホール始点とスクリーン走査基底
+ */
 CameraBasis buildCameraBasis(const bh::CameraConfig &camera)
 {
   const bh::Vec3 cameraDir = bh::unitVector(camera.lookAt - camera.position);
@@ -77,6 +97,7 @@ CameraBasis buildCameraBasis(const bh::CameraConfig &camera)
   return basis;
 }
 
+/// CLI の使い方・オプション一覧を標準出力へ表示する
 void printUsage(const char *progName)
 {
   std::cout
@@ -91,6 +112,7 @@ void printUsage(const char *progName)
       << "  --help                        Show this help message\n";
 }
 
+/// 文字列を double 値へ安全に変換する（不正形式なら false）
 bool parseDouble(const char *str, double &out)
 {
   char *end = nullptr;
@@ -98,6 +120,7 @@ bool parseDouble(const char *str, double &out)
   return (end != str && *end == '\0');
 }
 
+/// 文字列を正の整数値へ安全に変換する（0以下・不正形式なら false）
 bool parseInt(const char *str, int &out)
 {
   char *end = nullptr;
@@ -110,6 +133,7 @@ bool parseInt(const char *str, int &out)
   return true;
 }
 
+/// コマンドライン引数を解析して CliOptions へ格納する（不正引数なら false）
 bool parseCli(int argc, char *argv[], CliOptions &opts)
 {
   for (int i = 1; i < argc; ++i)

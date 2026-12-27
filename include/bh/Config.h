@@ -43,12 +43,25 @@ struct IntegratorConfig {
  * @brief ピンホールカメラおよび出力画像の解像度設定。
  */
 struct CameraConfig {
+  /// カメラの基準位置（ピンホール位置はここから focalLength * cameraDir だけ後方）
   Vec3 position{0.0, -10.0, 1.0};
+
+  /// カメラの注視点（視線ベクトルの向き先）
   Vec3 lookAt{0.0, 0.0, 0.0};
+
+  /// カメラの上方向参照ベクトル（ロール角の基準）
   Vec3 vup{0.0, 0.0, 1.0};
+
+  /// ピンホールから投影スクリーンまでの焦点距離
   double focalLength = 2.0;
+
+  /// 水平方向の画角（度単位）
   double fovDeg = 60.0;
+
+  /// 出力画像の横解像度（ピクセル数）
   int imageWidth = 1000;
+
+  /// 出力画像の縦解像度（ピクセル数）
   int imageHeight = 1000;
 };
 

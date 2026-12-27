@@ -15,7 +15,17 @@ namespace bh
 class Ray
 {
 public:
+  /// 未追跡状態の光線を生成するデフォルトコンストラクタ
   Ray();
+
+  /**
+   * @brief 初期位置と方向から光線を生成し、球座標微分と保存エネルギー E を初期化する。
+   *
+   * @param pos 光線の初期直交座標 (x, y, z)
+   * @param dir 光線の初期進行方向（単位ベクトル）
+   * @param scene ブラックホール・降着円盤・領域境界のシーン設定
+   * @param integrator RK4 積分の刻み幅・最大ステップ数設定
+   */
   Ray(
       const Vec3 &pos,
       const Vec3 &dir,
@@ -34,8 +44,18 @@ private:
    */
   struct GeodesicDeriv
   {
-    double dr, dtheta, dphi;
-    double d2r, d2theta, d2phi;
+    /// 動径の1階微分 dr / dlambda
+    double dr;
+    /// 極角の1階微分 dtheta / dlambda
+    double dtheta;
+    /// 方位角の1階微分 dphi / dlambda
+    double dphi;
+    /// 動径の2階微分 d^2r / dlambda^2
+    double d2r;
+    /// 極角の2階微分 d^2theta / dlambda^2
+    double d2theta;
+    /// 方位角の2階微分 d^2phi / dlambda^2
+    double d2phi;
   };
 
   /// 現在の (r, theta, dr, dtheta, dphi) から測地線方程式の右辺（1階・2階微分）を評価する
@@ -53,23 +73,47 @@ private:
   /// RK4 により1ステップ（integrator_.dLambda）だけ光線状態を進め、直交座標 pos_ を更新する
   void update();
 
+  /// 使用するブラックホール・降着円盤のシーン設定
   SceneConfig scene_;
+
+  /// 使用する RK4 数値積分の設定
   IntegratorConfig integrator_;
 
-  Vec3 pos_;    ///< 現在の直交座標 (x, y, z)
-  Vec3 posDir_; ///< 初期光線方向ベクトル（単位ベクトル）
-  Vec3 color_;  ///< 判定されたピクセル色 (R, G, B)
+  /// 現在の直交座標 (x, y, z)
+  Vec3 pos_;
 
-  double r_;      ///< 動径座標 r
-  double theta_;  ///< 極角 theta（z軸からの角度）
-  double phi_;    ///< 方位角 phi（xy平面内の角度）
-  double dr_;     ///< dr / dlambda
-  double dtheta_; ///< dtheta / dlambda
-  double dphi_;   ///< dphi / dlambda
+  /// 初期光線方向ベクトル（単位ベクトル）
+  Vec3 posDir_;
 
-  double E_;   ///< 保存エネルギー E = f(r) * c * (dt / dlambda)
-  double f_;   ///< 計量係数 f(r) = 1 - rBH / r
-  double cdt_; ///< c * (dt / dlambda) = E / f(r)
+  /// 判定されたピクセル色 (R, G, B: 各 0.0〜255.0)
+  Vec3 color_;
+
+  /// 現在の球座標: 動径 r
+  double r_;
+
+  /// 現在の球座標: 極角 theta（z軸からの角度）
+  double theta_;
+
+  /// 現在の球座標: 方位角 phi（xy平面内の角度）
+  double phi_;
+
+  /// 現在の動径微分 dr / dlambda
+  double dr_;
+
+  /// 現在の極角微分 dtheta / dlambda
+  double dtheta_;
+
+  /// 現在の方位角微分 dphi / dlambda
+  double dphi_;
+
+  /// 保存エネルギー E = f(r) * c * (dt / dlambda)
+  double E_;
+
+  /// 現在の計量係数 f(r) = 1 - rBH / r
+  double f_;
+
+  /// 現在の時間座標微分 c * (dt / dlambda) = E / f(r)
+  double cdt_;
 };
 
 } // namespace bh
