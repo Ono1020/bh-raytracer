@@ -1,9 +1,14 @@
-#ifndef _VEC3_H_
-#define _VEC3_H_
+#pragma once
 
-#include <iostream>
 #include <cmath>
+#include <iostream>
 
+namespace bh
+{
+
+/**
+ * @brief 3次元ベクトルおよびRGBカラーを表す軽量クラス。
+ */
 class Vec3
 {
 public:
@@ -11,6 +16,10 @@ public:
 
   Vec3();
   Vec3(double e0, double e1, double e2);
+
+  double x() const { return e[0]; }
+  double y() const { return e[1]; }
+  double z() const { return e[2]; }
 
   Vec3 operator-() const { return Vec3(-e[0], -e[1], -e[2]); }
   double operator[](int i) const { return e[i]; }
@@ -24,7 +33,7 @@ public:
     return *this;
   }
 
-  Vec3 &operator*=(const double t)
+  Vec3 &operator*=(double t)
   {
     e[0] *= t;
     e[1] *= t;
@@ -32,16 +41,16 @@ public:
     return *this;
   }
 
-  Vec3 &operator/=(const double t)
+  Vec3 &operator/=(double t)
   {
-    return *this *= 1 / t;
+    return *this *= 1.0 / t;
   }
 
-  void displayInfo();
+  void displayInfo() const;
 
   double length() const
   {
-    return sqrt(length_squared());
+    return std::sqrt(length_squared());
   }
 
   double length_squared() const
@@ -50,7 +59,7 @@ public:
   }
 };
 
-// Vec3 ユーティリティ関数
+// Vec3 ユーティリティ関数（ADL により bh::Vec3 に対してそのまま解決される）
 inline std::ostream &operator<<(std::ostream &out, const Vec3 &v)
 {
   return out << v.e[0] << ' ' << v.e[1] << ' ' << v.e[2];
@@ -81,9 +90,9 @@ inline Vec3 operator*(const Vec3 &v, double t)
   return t * v;
 }
 
-inline Vec3 operator/(Vec3 v, double t)
+inline Vec3 operator/(const Vec3 &v, double t)
 {
-  return (1 / t) * v;
+  return (1.0 / t) * v;
 }
 
 inline double dot(const Vec3 &u, const Vec3 &v)
@@ -98,9 +107,9 @@ inline Vec3 cross(const Vec3 &u, const Vec3 &v)
               u.e[0] * v.e[1] - u.e[1] * v.e[0]);
 }
 
-inline Vec3 unitVector(Vec3 v)
+inline Vec3 unitVector(const Vec3 &v)
 {
   return v / v.length();
 }
 
-#endif /* _VEC3_H_ */
+} // namespace bh

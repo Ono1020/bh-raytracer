@@ -1,79 +1,84 @@
-#include <iostream>
-#include <vector>
 #include <omp.h>
 
-#include "common.h"
-#include "Vec3.h"
-#include "Ray.h"
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <vector>
 
-int main()
+#include "bh/Config.h"
+#include "bh/Constants.h"
+#include "bh/io/ImageWriter.h"
+#include "bh/math/Vec3.h"
+#include "bh/physics/Ray.h"
+
+int main(int argc, char *argv[])
 {
-  const int imageWidth = 1000;
-  const int imageHeight = 1000;
-  // const int imageWidth = 100;
-  // const int imageHeight = 100;
-  std::vector<Vec3> colors(imageHeight * imageWidth);
+  const bh::SceneConfig scene;
+  const bh::IntegratorConfig integrator;
+  const bh::CameraConfig camera;
 
-  std::cout << "P3\n"
-            << imageWidth << ' ' << imageHeight << "\n255\n";
+  const int imageWidth = camera.imageWidth;
+  const int imageHeight = camera.imageHeight;
+  const std::string outputPath = (argc >= 2) ? argv[1] : "output.png";
 
-  Vec3 cameraPos(0.0, -10.0, 1.0);
-  Vec3 lookat(0.0, 0.0, 0.0);
-  Vec3 cameraDir = unitVector(lookat - cameraPos);
-  Vec3 vup(0.0, 0.0, 1.0);
-  const double focalLength = 2.0;
-  const double pov = 60 * M_PI / 180;
-  const double aspectRatio = 1.0;
-  // const double aspectRatio = 16.0 / 9.0;
-  double cameraW = focalLength * tan(pov / 2.0) * 2; // camera width
-  double cameraH = cameraW * aspectRatio;            // camera height
-  Vec3 h = unitVector(cross(cameraDir, vup));        // horizon
-  Vec3 v = unitVector(cross(cameraDir, h));          // vertical
+  std::vector<bh::Vec3> colors(static_cast<size_t>(imageHeight) * static_cast<size_t>(imageWidth));
 
-  Vec3 pos;
-  Vec3 dir;
-  Ray ray;
+  // カメラ設定: 既定では視点 (0, -10, 1) から原点（ブラックホール中心）を注視するピンホールカメラ
+  const bh::Vec3 cameraDir = bh::unitVector(camera.lookAt - camera.position);
+  const double pov = camera.fovDeg * bh::constants::kPi / 180.0;
+  const double aspectRatio = static_cast<double>(imageHeight) / static_cast<double>(imageWidth);
 
-  Vec3 basePoint = cameraPos - (cameraW * h) - (cameraH * v);
-  Vec3 unitH = cameraW * h / imageWidth * 2;
-  Vec3 unitV = cameraH * v / imageHeight * 2;
+  const double cameraW = camera.focalLength * std::tan(pov / 2.0) * 2.0;
+  const double cameraH = cameraW * aspectRatio;
+  const bh::Vec3 h = bh::unitVector(bh::cross(cameraDir, camera.vup)); // スクリーン水平基底
+  const bh::Vec3 v = bh::unitVector(bh::cross(cameraDir, h));          // スクリーン垂直基底
 
-  int completed_pixels = 0;
-  int total_pixels = imageWidth * imageHeight;
+  // スクリーン左下（基準点）と1ピクセルあたりの移動ベクトル
+  // 注意: 既存仕様互換のため、光線の始点はピンホール位置 (position - focalLength * cameraDir) とする
+  const bh::Vec3 pinholePos = camera.position - camera.focalLength * cameraDir;
+  const bh::Vec3 basePoint = camera.position - (cameraW * h) - (cameraH * v);
+  const bh::Vec3 unitH = cameraW * h / static_cast<double>(imageWidth) * 2.0;
+  const bh::Vec3 unitV = cameraH * v / static_cast<double>(imageHeight) * 2.0;
 
-#pragma omp parallel for private(pos, dir, ray)
-  for (int i = 0; i < imageHeight; i++)
+  int completedPixels = 0;
+  const int totalPixels = imageWidth * imageHeight;
+
+#pragma omp parallel for schedule(dynamic, 4)
+  for (int i = 0; i < imageHeight; ++i)
   {
-    for (int j = 0; j < imageWidth; j++)
+    for (int j = 0; j < imageWidth; ++j)
     {
-      pos = basePoint + j * unitH + i * unitV;
-      dir = unitVector(pos - (cameraPos - focalLength * cameraDir));
+      const bh::Vec3 screenPos = basePoint + static_cast<double>(j) * unitH + static_cast<double>(i) * unitV;
+      const bh::Vec3 dir = bh::unitVector(screenPos - pinholePos);
 
-      ray = Ray(cameraPos - focalLength * cameraDir, dir);
+      bh::Ray ray(pinholePos, dir, scene, integrator);
       ray.mainLoop();
 
-      colors[i * imageWidth + j] = ray.color;
+      colors[static_cast<size_t>(i) * static_cast<size_t>(imageWidth) + static_cast<size_t>(j)] = ray.color();
+    }
 
 #pragma omp atomic
-      completed_pixels++;
-    }
+    completedPixels += imageWidth;
 
     if (omp_get_thread_num() == 0)
     {
+      int currentCompleted = 0;
+#pragma omp atomic read
+      currentCompleted = completedPixels;
 #pragma omp critical(progress_output)
       {
-        double progress = (double)completed_pixels / total_pixels * 100.0;
+        const double progress = static_cast<double>(currentCompleted) / static_cast<double>(totalPixels) * 100.0;
         std::cerr << "\rProgress: " << progress << "% " << std::flush;
       }
     }
   }
 
-  for (auto &y : colors)
+  std::cerr << "\nWriting PNG to " << outputPath << "...\n";
+  if (!bh::writePng(outputPath, imageWidth, imageHeight, colors))
   {
-    std::cout << y.e[0] << " " << y.e[1] << " " << y.e[2] << "\n";
+    return 1;
   }
 
-  std::cerr << "\nDone.\n";
-
+  std::cerr << "Done.\n";
   return 0;
 }
