@@ -13,8 +13,10 @@
 #include "bh/Constants.h"
 #include "bh/io/ImageWriter.h"
 #include "bh/math/Vec3.h"
+#include "bh/physics/EvaluatedTrajectory.h"
 #include "bh/physics/GeodesicTable.h"
 #include "bh/physics/Ray.h"
+#include "bh/physics/StandardOrbit.h"
 #include "bh/physics/TrajectoryEvaluator.h"
 #include "bh/render/SceneTracer.h"
 

@@ -12,7 +12,9 @@ find_package(PNG REQUIRED)
 add_library(bh_core STATIC
   src/math/Vec3.cpp
   src/physics/Ray.cpp
+  src/physics/StandardOrbit.cpp
   src/physics/GeodesicTable.cpp
+  src/physics/EvaluatedTrajectory.cpp
   src/physics/TrajectoryEvaluator.cpp
   src/render/SceneTracer.cpp
   src/io/ImageWriter.cpp

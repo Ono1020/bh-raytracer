@@ -2,7 +2,9 @@
 
 #include "bh/Config.h"
 #include "bh/math/Vec3.h"
+#include "bh/physics/EvaluatedTrajectory.h"
 #include "bh/physics/GeodesicTable.h"
+#include "bh/physics/StandardOrbit.h"
 #include "bh/physics/TrajectoryEvaluator.h"
 
 namespace bh
