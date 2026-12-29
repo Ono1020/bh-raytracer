@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "bh/Config.h"
+#include "bh/ConfigValidator.h"
 #include "bh/Constants.h"
 #include "bh/io/ImageWriter.h"
 #include "bh/math/Vec3.h"
@@ -87,8 +88,20 @@ CameraBasis buildCameraBasis(const bh::CameraConfig &camera)
 
   const double cameraW = camera.focalLength * std::tan(pov / 2.0) * 2.0;
   const double cameraH = cameraW * aspectRatio;
-  const bh::Vec3 h = bh::unitVector(bh::cross(cameraDir, camera.vup));
-  const bh::Vec3 v = bh::unitVector(bh::cross(cameraDir, h));
+
+  // 真上見下ろし／真下見上げ等で視線が Z 軸と平行になる場合の退化姿勢を防ぐため、
+  // |cameraDir.z| >= 0.999 のときは基準の上方向を +Y へ自動切替する
+  const bh::Vec3 refUp =
+      (std::abs(cameraDir.z()) < 0.999) ? bh::Vec3(0.0, 0.0, 1.0) : bh::Vec3(0.0, 1.0, 0.0);
+  const bh::Vec3 h0 = bh::unitVector(bh::cross(cameraDir, refUp));
+  const bh::Vec3 v0 = bh::unitVector(bh::cross(cameraDir, h0));
+
+  // ロール角 rollDeg に応じて視線軸まわりに (h0, v0) を回転させる
+  const double rollRad = camera.rollDeg * bh::constants::kPi / 180.0;
+  const double cosR = std::cos(rollRad);
+  const double sinR = std::sin(rollRad);
+  const bh::Vec3 h = cosR * h0 + sinR * v0;
+  const bh::Vec3 v = -sinR * h0 + cosR * v0;
 
   CameraBasis basis;
   // 注意: 既存仕様互換のため、光線の始点はピンホール位置 (position - focalLength * cameraDir) とする
@@ -110,16 +123,17 @@ void printUsage(const char *progName)
       << "  --height <H>                  Image height in pixels (default: 1000)\n"
       << "  --camera <X> <Y> <Z>          Camera position (default: 0 -10 1)\n"
       << "  --lookat <X> <Y> <Z>          Camera look-at target (default: 0 0 0)\n"
+      << "  --roll <DEG>                  Camera roll angle in degrees (default: 0)\n"
       << "  --output <PATH>               Output PNG path (default: output.png)\n"
       << "  --help                        Show this help message\n";
 }
 
-/// 文字列を double 値へ安全に変換する（不正形式なら false）
+/// 文字列を有限の double 値へ安全に変換する（不正形式・NaN・±inf なら false）
 bool parseDouble(const char *str, double &out)
 {
   char *end = nullptr;
   out = std::strtod(str, &end);
-  return (end != str && *end == '\0');
+  return (end != str && *end == '\0' && std::isfinite(out));
 }
 
 /// 文字列を正の整数値へ安全に変換する（0以下・不正形式なら false）
@@ -215,6 +229,14 @@ bool parseCli(int argc, char *argv[], CliOptions &opts)
       }
       opts.camera.lookAt = bh::Vec3(x, y, z);
       i += 3;
+    }
+    else if (arg == "--roll")
+    {
+      if (i + 1 >= argc || !parseDouble(argv[++i], opts.camera.rollDeg))
+      {
+        std::cerr << "Error: --roll requires a finite numeric angle in degrees.\n";
+        return false;
+      }
     }
     else if (arg == "--output")
     {
@@ -414,6 +436,26 @@ int main(int argc, char *argv[])
   const bh::SceneConfig scene;
   const bh::IntegratorConfig integrator;
   const bh::TableConfig tableConfig;
+
+  // 実行時入力を含むすべての設定を入り口で1回検証し、不正設定のまま描画へ進まないようにする
+  if (const std::string err = bh::validateCameraConfig(opts.camera); !err.empty())
+  {
+    std::cerr << "Configuration Error: " << err << "\n";
+    return 1;
+  }
+  if (const std::string err = bh::validateIntegratorConfig(integrator); !err.empty())
+  {
+    std::cerr << "Configuration Error: " << err << "\n";
+    return 1;
+  }
+  const std::string tableErr = (opts.mode == RenderMode::Rk4)
+                                   ? bh::validateSceneConfig(scene)
+                                   : bh::validateGeodesicTableConfigs(scene, tableConfig);
+  if (!tableErr.empty())
+  {
+    std::cerr << "Configuration Error: " << tableErr << "\n";
+    return 1;
+  }
 
   if (opts.mode == RenderMode::Rk4)
   {

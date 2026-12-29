@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "bh/ConfigValidator.h"
 #include "bh/Constants.h"
 
 namespace bh
@@ -33,6 +34,9 @@ GeodesicTable::GeodesicTable(const SceneConfig &scene, const TableConfig &tableC
       bMin_(tableConfig.bMin),
       bCritical_(constants::kCriticalImpactFactor * scene.rBH)
 {
+  // 入り口で SceneConfig / TableConfig の整合性と有効範囲を検証し、不正設定を黙殺せず即座に通知する
+  validateGeodesicTableConfigsOrThrow(scene_, tableConfig_);
+
   const double rMax = scene_.worldSize;
   const double rG = scene_.rBH;
   // R_max から内向きに入射できる接線限界 b_lim = R_max / sqrt(1 - r_g / R_max) を超えないよう安全クランプする
@@ -48,23 +52,23 @@ void GeodesicTable::build()
       static_cast<size_t>(tableConfig_.uniformSamples) +
       static_cast<size_t>(tableConfig_.criticalSamplesPerSide) * 2);
 
-  // 1. [bMin, effectiveBMax] の等間隔サンプル
-  const int nUniform = std::max(2, tableConfig_.uniformSamples);
+  // 1. [bMin, effectiveBMax] の等間隔サンプル（入り口で uniformSamples >= 2 を検証済み）
+  const int nUniform = tableConfig_.uniformSamples;
   for (int i = 0; i < nUniform; ++i)
   {
     const double ratio = static_cast<double>(i) / static_cast<double>(nUniform - 1);
     bValues.push_back(bMin_ + ratio * (effectiveBMax_ - bMin_));
   }
 
-  // 2. 臨界衝突パラメータ b_c 両側近傍の対数間隔サンプル
-  const int nCrit = std::max(0, tableConfig_.criticalSamplesPerSide);
-  if (nCrit > 1 && tableConfig_.criticalMaxDelta > tableConfig_.criticalMinDelta)
+  // 2. 臨界衝突パラメータ b_c 両側近傍の対数間隔サンプル（入り口で criticalMaxDelta > criticalMinDelta を検証済み）
+  const int nCrit = tableConfig_.criticalSamplesPerSide;
+  if (nCrit > 0)
   {
     const double logMin = std::log10(tableConfig_.criticalMinDelta);
     const double logMax = std::log10(tableConfig_.criticalMaxDelta);
     for (int i = 0; i < nCrit; ++i)
     {
-      const double ratio = static_cast<double>(i) / static_cast<double>(nCrit - 1);
+      const double ratio = (nCrit > 1) ? (static_cast<double>(i) / static_cast<double>(nCrit - 1)) : 0.0;
       const double delta = std::pow(10.0, logMin + ratio * (logMax - logMin));
       const double bMinus = bCritical_ - delta;
       const double bPlus = bCritical_ + delta;

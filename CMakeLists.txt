@@ -10,6 +10,7 @@ find_package(OpenMP REQUIRED)
 find_package(PNG REQUIRED)
 
 add_library(bh_core STATIC
+  src/ConfigValidator.cpp
   src/math/Vec3.cpp
   src/physics/Ray.cpp
   src/physics/StandardOrbit.cpp

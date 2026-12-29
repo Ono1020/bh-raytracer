@@ -1,5 +1,6 @@
 #include "bh/physics/Ray.h"
 
+#include <cassert>
 #include <cmath>
 #include <iostream>
 
@@ -44,6 +45,7 @@ Ray::Ray(
       f_(1.0),
       cdt_(0.0)
 {
+  assert(isValid(scene_) && isValid(integrator_));
   polarCoordinateTransformer();
 
   // 直交座標の方向ベクトル dir を球座標の正規直交基底 (e_r, e_theta, e_phi) へ射影し、

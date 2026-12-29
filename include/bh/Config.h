@@ -49,8 +49,8 @@ struct CameraConfig {
   /// カメラの注視点（視線ベクトルの向き先）
   Vec3 lookAt{0.0, 0.0, 0.0};
 
-  /// カメラの上方向参照ベクトル（ロール角の基準）
-  Vec3 vup{0.0, 0.0, 1.0};
+  /// 視線軸まわりのカメラロール角（度単位。0.0 のとき基準上方向を +Z、真上/真下視線時は +Y とする）
+  double rollDeg = 0.0;
 
   /// ピンホールから投影スクリーンまでの焦点距離
   double focalLength = 2.0;
@@ -101,5 +101,58 @@ struct TableConfig {
   /// effectiveBMax を境界値 R_max / sqrt(1 - r_g / R_max) から離す安全マージン
   double bMaxMargin = 1e-4;
 };
+
+/// SceneConfig の基本的な物理・幾何条件が妥当かコンパイル時／実行時に判定する
+constexpr bool isValid(const SceneConfig &cfg)
+{
+  return cfg.rBH > 0.0 &&
+         cfg.worldSize > 1.5 * cfg.rBH &&
+         cfg.rAccretionIn > cfg.rBH &&
+         cfg.rAccretionOut >= cfg.rAccretionIn &&
+         cfg.rAccretionOut < cfg.worldSize &&
+         cfg.thicknessTheta > 0.0;
+}
+
+/// IntegratorConfig の数値積分設定が妥当かコンパイル時／実行時に判定する
+constexpr bool isValid(const IntegratorConfig &cfg)
+{
+  return cfg.dLambda > 0.0 && cfg.maxRk4Steps > 0;
+}
+
+/// CameraConfig の投影・解像度設定が妥当かコンパイル時／実行時に判定する
+constexpr bool isValid(const CameraConfig &cfg)
+{
+  return cfg.focalLength > 0.0 &&
+         cfg.fovDeg > 0.0 &&
+         cfg.fovDeg < 180.0 &&
+         cfg.imageWidth > 0 &&
+         cfg.imageHeight > 0 &&
+         (cfg.lookAt - cfg.position).length_squared() > 0.0 &&
+         (cfg.rollDeg == cfg.rollDeg);
+}
+
+/// TableConfig の軌道表構築設定が妥当かコンパイル時／実行時に判定する
+constexpr bool isValid(const TableConfig &cfg)
+{
+  const bool critOk =
+      (cfg.criticalSamplesPerSide == 0) ||
+      (cfg.criticalMinDelta > 0.0 && cfg.criticalMaxDelta > cfg.criticalMinDelta);
+
+  return cfg.bMin > 0.0 &&
+         cfg.bMax > cfg.bMin &&
+         cfg.uniformSamples >= 2 &&
+         cfg.criticalSamplesPerSide >= 0 &&
+         critOk &&
+         cfg.maxPhi > 0.0 &&
+         cfg.stepPhi > 0.0 &&
+         cfg.maxDeltaU > 0.0 &&
+         cfg.bMaxMargin >= 0.0;
+}
+
+// デフォルト設定の整合性をコンパイル時に保証する
+static_assert(isValid(SceneConfig{}), "Default SceneConfig is invalid");
+static_assert(isValid(IntegratorConfig{}), "Default IntegratorConfig is invalid");
+static_assert(isValid(CameraConfig{}), "Default CameraConfig is invalid");
+static_assert(isValid(TableConfig{}), "Default TableConfig is invalid");
 
 }  // namespace bh
