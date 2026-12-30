@@ -172,6 +172,12 @@ bool EvaluatedTrajectory::evalU(double travelAngle, double &outU) const
   return true;
 }
 
+Vec3 EvaluatedTrajectory::positionFromU(double travelAngle, double u) const
+{
+  const double r = 1.0 / u;
+  return r * (std::cos(travelAngle) * e1_ + std::sin(travelAngle) * e2_);
+}
+
 bool EvaluatedTrajectory::evalPosition(double travelAngle, Vec3 &outPos) const
 {
   double uVal = 0.0;
@@ -179,8 +185,7 @@ bool EvaluatedTrajectory::evalPosition(double travelAngle, Vec3 &outPos) const
   {
     return false;
   }
-  const double r = 1.0 / uVal;
-  outPos = r * (std::cos(travelAngle) * e1_ + std::sin(travelAngle) * e2_);
+  outPos = positionFromU(travelAngle, uVal);
   return true;
 }
 

@@ -87,6 +87,17 @@ public:
   bool evalU(double travelAngle, double &outU) const;
 
   /**
+   * @brief 既知の逆半径 u (> 0) と進行角 travelAngle から 3D 空間座標を計算する。
+   *
+   * すでに evalU() で u を取得済みの場合に、evalU() の2重呼び出しを避けるために使用する。
+   *
+   * @param travelAngle カメラ起点の進行角（rad）
+   * @param u 既知の逆半径 u = 1/r（u > 0）
+   * @return 3D 空間座標
+   */
+  Vec3 positionFromU(double travelAngle, double u) const;
+
+  /**
    * @brief カメラからの進行角 travelAngle における 3D 空間座標 p(travelAngle) を評価する。
    *
    * @param travelAngle カメラ起点の進行角（rad）

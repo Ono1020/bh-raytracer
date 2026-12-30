@@ -64,7 +64,7 @@ TraceResult SceneTracer::trace(const Vec3 &pos, const Vec3 &dir) const
       result.hitDisk = true;
       result.model = traj.model();
       result.outcome = traj.outcome();
-      traj.evalPosition(travelAngle, result.hitPosition);
+      result.hitPosition = traj.positionFromU(travelAngle, uHit);
       result.color = Vec3(255.0, 100.0, 0.0);
       return result;
     }
