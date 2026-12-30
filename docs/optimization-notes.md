@@ -97,7 +97,7 @@ $`b`$ のサンプルは、0から12.5までの等間隔513点に、$`b_c`$ 近�
 
 打ち切り条件は次のとおりである。
 
-- 掃引角の上限：$`\Phi_{\max}=6\pi`$
+- 掃引角の上限：$`\varphi_{\max}=6\pi`$
 - 円盤面横切り回数の上限：4回
 
 $`b<0.05`$ など表の範囲外の光線は、従来方式の積分へフォールバックした。
@@ -137,13 +137,13 @@ $`b<0.05`$ など表の範囲外の光線は、従来方式の積分へフォー
 
 $$
 b\longmapsto
-\left\{
+\left\lbrace
 (\varphi_i,r_i),
 \mathrm{outcome},
 \varphi_{\mathrm{end}},
 r_{\mathrm{end}},
 \left.\frac{dr}{d\varphi}\right|_{\mathrm{end}}
-\right\}
+\right\rbrace
 $$
 
 とする。
