@@ -6,10 +6,10 @@
 
 #### Added
 
-- 標準軌道表 `GeodesicTable` と標準軌道データ `StandardOrbit` を追加し、衝突パラメータ $b$ で軌道を参照できるようにした。
+- 標準軌道表 `GeodesicTable` と標準軌道データ `StandardOrbit` を追加し、衝突パラメータ $`b`$ で軌道を参照できるようにした。
 - 光線ごとの軌跡評価を行う `TrajectoryEvaluator` と、評価済み軌跡を共通の進行角で扱う `EvaluatedTrajectory` を追加した。
 - 降着円盤交差と光線の結末を判定する `SceneTracer` を追加した。
-- $b$ が標準軌道表の上限を超える光線に対する弱場1次摂動解を追加した。
+- $`b`$ が標準軌道表の上限を超える光線に対する弱場1次摂動解を追加した。
 - CLI に `--mode table|rk4|benchmark`、`--width`、`--height`、`--camera`、`--lookat`、`--roll`、`--output` を追加した。
 - 設定値のコンパイル時判定と実行時検証を行う `ConfigValidator` を追加した。
 - README に 3840×2160 の実行例とベンチマーク結果を追加した。
