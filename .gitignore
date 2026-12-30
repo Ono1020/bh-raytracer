@@ -2,6 +2,7 @@
 *.d
 *.o
 *.png
+!docs/assets/*.png
 *.out
 *.txt
 !CMakeLists.txt
