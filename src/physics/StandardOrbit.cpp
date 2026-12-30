@@ -6,7 +6,7 @@
 namespace bh
 {
 
-bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
+bool StandardOrbit::findStartAngle(double uCam, double &startAngle) const
 {
   // 内向き区間 [0, periapsisIdx] は u が単調増加（r が単調減少）しているため、
   // uCam が [u(0), u_max] の範囲外ならこの軌道はカメラ半径に到達しない
@@ -17,7 +17,7 @@ bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
 
   if (uCam == u.front())
   {
-    phiStart = 0.0;
+    startAngle = 0.0;
     return true;
   }
 
@@ -28,12 +28,12 @@ bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
 
   if (it == beginIt)
   {
-    phiStart = 0.0;
+    startAngle = 0.0;
     return true;
   }
   if (it == endIt)
   {
-    phiStart = static_cast<double>(periapsisIdx) * dPhi;
+    startAngle = static_cast<double>(periapsisIdx) * angleStep;
     return true;
   }
 
@@ -43,43 +43,43 @@ bool StandardOrbit::findStartPhi(double uCam, double &phiStart) const
   const double uHi = u[hi];
   const double denom = uHi - uLo;
   const double frac = (denom > 1e-15) ? ((uCam - uLo) / denom) : 0.0;
-  phiStart = (static_cast<double>(lo) + std::clamp(frac, 0.0, 1.0)) * dPhi;
+  startAngle = (static_cast<double>(lo) + std::clamp(frac, 0.0, 1.0)) * angleStep;
   return true;
 }
 
-double StandardOrbit::sampleUAtPhi(double targetPhi) const
+double StandardOrbit::sampleUAtAngle(double orbitAngle) const
 {
   if (u.empty())
   {
     return 0.0;
   }
-  if (targetPhi <= 0.0)
+  if (orbitAngle <= 0.0)
   {
     return u.front();
   }
-  if (targetPhi >= phiEnd)
+  if (orbitAngle >= endAngle)
   {
     return uEnd;
   }
 
-  // phi_i = i * dPhi の等間隔グリッドであるため、配列インデックスを O(1) で直接算出できる
-  const size_t idx = static_cast<size_t>(targetPhi / dPhi);
+  // orbitAngle_i = i * angleStep の等間隔グリッドであるため、配列インデックスを O(1) で直接算出できる
+  const size_t idx = static_cast<size_t>(orbitAngle / angleStep);
   if (idx + 1 < u.size())
   {
-    const double phi0 = static_cast<double>(idx) * dPhi;
-    const double frac = (targetPhi - phi0) / dPhi;
+    const double angle0 = static_cast<double>(idx) * angleStep;
+    const double frac = (orbitAngle - angle0) / angleStep;
     return u[idx] + frac * (u[idx + 1] - u[idx]);
   }
 
-  // 末尾の端数区間 [(u.size() - 1) * dPhi, phiEnd]
+  // 末尾の端数区間 [(u.size() - 1) * angleStep, endAngle]
   // ステップ境界と終端が極めて近い場合はゼロ除算を避けて uEnd を直接返す
-  const double lastPhi = static_cast<double>(u.size() - 1) * dPhi;
-  const double segLen = phiEnd - lastPhi;
+  const double lastAngle = static_cast<double>(u.size() - 1) * angleStep;
+  const double segLen = endAngle - lastAngle;
   if (segLen <= 1e-15)
   {
     return uEnd;
   }
-  const double frac = std::clamp((targetPhi - lastPhi) / segLen, 0.0, 1.0);
+  const double frac = std::clamp((orbitAngle - lastAngle) / segLen, 0.0, 1.0);
   return u.back() + frac * (uEnd - u.back());
 }
 

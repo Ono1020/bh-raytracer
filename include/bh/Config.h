@@ -88,13 +88,13 @@ struct TableConfig {
   /// b_c 近傍対数サンプルの最大オフセット |b - b_c|
   double criticalMaxDelta = 0.5;
 
-  /// 軌道積分の打ち切り掃引角上限
-  double maxPhi = 8.0 * constants::kPi;
+  /// 軌道積分の打ち切り上限角（rad）
+  double maxOrbitAngle = 8.0 * constants::kPi;
 
-  /// 軌道ごとの角度刻み幅上限
-  double stepPhi = 0.002;
+  /// 軌道ごとの角度刻み幅上限（rad）
+  double maxAngleStep = 0.002;
 
-  /// 小 b 領域で 1 ステップあたりの Δu を抑えるための刻み幅係数 (dPhi <=
+  /// 小 b 領域で 1 ステップあたりの Δu を抑えるための刻み幅係数 (angleStep <=
   /// maxDeltaU * b)
   double maxDeltaU = 0.002;
 
@@ -143,8 +143,8 @@ constexpr bool isValid(const TableConfig &cfg)
          cfg.uniformSamples >= 2 &&
          cfg.criticalSamplesPerSide >= 0 &&
          critOk &&
-         cfg.maxPhi > 0.0 &&
-         cfg.stepPhi > 0.0 &&
+         cfg.maxOrbitAngle > 0.0 &&
+         cfg.maxAngleStep > 0.0 &&
          cfg.maxDeltaU > 0.0 &&
          cfg.bMaxMargin >= 0.0;
 }

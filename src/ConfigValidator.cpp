@@ -121,13 +121,13 @@ std::string validateTableConfig(const TableConfig &cfg)
       return "TableConfig::criticalMaxDelta must be finite and > criticalMinDelta.";
     }
   }
-  if (!std::isfinite(cfg.maxPhi) || cfg.maxPhi <= 0.0)
+  if (!std::isfinite(cfg.maxOrbitAngle) || cfg.maxOrbitAngle <= 0.0)
   {
-    return "TableConfig::maxPhi must be finite and > 0.";
+    return "TableConfig::maxOrbitAngle must be finite and > 0.";
   }
-  if (!std::isfinite(cfg.stepPhi) || cfg.stepPhi <= 0.0)
+  if (!std::isfinite(cfg.maxAngleStep) || cfg.maxAngleStep <= 0.0)
   {
-    return "TableConfig::stepPhi must be finite and > 0.";
+    return "TableConfig::maxAngleStep must be finite and > 0.";
   }
   if (!std::isfinite(cfg.maxDeltaU) || cfg.maxDeltaU <= 0.0)
   {

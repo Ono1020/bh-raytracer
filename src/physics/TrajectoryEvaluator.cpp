@@ -9,9 +9,9 @@ namespace bh
 namespace
 {
 
-inline double computeWeakFieldCosTheta(double b, double rG, double u)
+inline double computeWeakFieldCosAnomaly(double b, double rG, double u)
 {
-  // 弱場1次摂動解 u(theta) = cos(theta)/b + r_g/(2*b^2)*(1 + sin^2(theta)) を cos(theta) について整理した2次方程式:
+  // 弱場1次摂動解 u(anomaly) = cos(anomaly)/b + r_g/(2*b^2)*(1 + sin^2(anomaly)) を cos(anomaly) について整理した2次方程式:
   //   (r_g / (2*b^2)) * c^2 - (1/b) * c + (u - r_g / b^2) = 0
   // r_g / b << 1 で通常解の公式が桁落ちするのを防ぐため、分子を有理化した安定形式を用いる
   const double shifted = u - rG / (b * b);
@@ -71,18 +71,18 @@ EvaluatedTrajectory TrajectoryEvaluator::evaluate(const Vec3 &pos, const Vec3 &d
   const double uMin = 1.0 / rMax;
 
   // 1. b > b_max の領域は一般相対論の1次摂動解（弱場近似）を適用
-  // theta = 0 が最接近点、theta < 0 が内向き側、theta > 0 が外向き側に対応する
+  // anomaly = 0 が最接近点、anomaly < 0 が内向き側、anomaly > 0 が外向き側に対応する
   if (b > table_.bMax())
   {
-    const double cosStart = computeWeakFieldCosTheta(b, rG, uCam);
-    const double cosEnd = computeWeakFieldCosTheta(b, rG, uMin);
-    const double thetaStart = (inward ? -1.0 : 1.0) * std::acos(cosStart);
-    const double thetaEnd = std::acos(cosEnd);
-    return EvaluatedTrajectory::makeWeakField(b, rG, uMin, thetaStart, thetaEnd, e1, e2);
+    const double cosStart = computeWeakFieldCosAnomaly(b, rG, uCam);
+    const double cosEnd = computeWeakFieldCosAnomaly(b, rG, uMin);
+    const double anomalyStart = (inward ? -1.0 : 1.0) * std::acos(cosStart);
+    const double anomalyEnd = std::acos(cosEnd);
+    return EvaluatedTrajectory::makeWeakField(b, rG, uMin, anomalyStart, anomalyEnd, e1, e2);
   }
 
   // 2. b_min <= b <= b_max の領域は標準軌道表を参照
-  // 隣接2軌道 lo / hi を求め、それぞれの内向き区間で uCam に一致する開始位相 phiStart を取得する
+  // 隣接2軌道 lo / hi を求め、それぞれの内向き区間で uCam に一致する開始角 startAngle を取得する
   size_t loIdx = 0;
   size_t hiIdx = 0;
   double t = 0.0;
@@ -94,9 +94,9 @@ EvaluatedTrajectory TrajectoryEvaluator::evaluate(const Vec3 &pos, const Vec3 &d
   const StandardOrbit &lo = table_.orbit(loIdx);
   const StandardOrbit &hi = table_.orbit(hiIdx);
 
-  double phiStartLo = 0.0;
-  double phiStartHi = 0.0;
-  if (!lo.findStartPhi(uCam, phiStartLo) || !hi.findStartPhi(uCam, phiStartHi))
+  double startAngleLo = 0.0;
+  double startAngleHi = 0.0;
+  if (!lo.findStartAngle(uCam, startAngleLo) || !hi.findStartAngle(uCam, startAngleHi))
   {
     // 接線方向付近で片側の最接近点が rCam に届かない場合は RK4 フォールバック
     return EvaluatedTrajectory::makeFallback();
@@ -112,8 +112,8 @@ EvaluatedTrajectory TrajectoryEvaluator::evaluate(const Vec3 &pos, const Vec3 &d
       t,
       useSingle,
       reverseRead,
-      phiStartLo,
-      phiStartHi,
+      startAngleLo,
+      startAngleHi,
       e1,
       e2);
 }

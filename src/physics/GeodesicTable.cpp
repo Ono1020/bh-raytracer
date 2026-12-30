@@ -116,29 +116,29 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
   StandardOrbit orbit;
   orbit.b = b;
   // 小 b 領域では初期傾き v ~ 1/b が大きくなるため、1 ステップあたりの Δu ≲ maxDeltaU を保ちつつ
-  // 軌道内は等間隔 dPhi を維持して O(1) 参照と空間解像度を両立する
-  orbit.dPhi = std::min(tableConfig_.stepPhi, tableConfig_.maxDeltaU * b);
+  // 軌道内は等間隔 angleStep を維持して O(1) 参照と空間解像度を両立する
+  orbit.angleStep = std::min(tableConfig_.maxAngleStep, tableConfig_.maxDeltaU * b);
 
-  // 保存量エネルギー・角運動量の関係 (du/dphi)^2 = 1/b^2 - u^2 + r_g * u^3 より内向き初期速度 v0 >= 0 を算出
+  // 保存量エネルギー・角運動量の関係 (du/dangle)^2 = 1/b^2 - u^2 + r_g * u^3 より内向き初期微分 v0 >= 0 を算出
   const double u0 = uMin;
   const double v0Sq = std::max(0.0, 1.0 / (b * b) - u0 * u0 + rG * u0 * u0 * u0);
   const double v0 = std::sqrt(v0Sq);
-  orbit.duDphiStart = v0;
+  orbit.uDerivStart = v0;
 
-  const size_t approxSteps = static_cast<size_t>(tableConfig_.maxPhi / orbit.dPhi) + 2;
+  const size_t approxSteps = static_cast<size_t>(tableConfig_.maxOrbitAngle / orbit.angleStep) + 2;
   orbit.u.reserve(std::min<size_t>(approxSteps, 16384));
   orbit.u.push_back(u0);
 
   double uCurr = u0;
   double vCurr = v0;
-  double phiCurr = 0.0;
+  double angleCurr = 0.0;
   bool stillIncreasing = true;
   orbit.periapsisIdx = 0;
 
-  const double h = orbit.dPhi;
-  while (phiCurr < tableConfig_.maxPhi)
+  const double h = orbit.angleStep;
+  while (angleCurr < tableConfig_.maxOrbitAngle)
   {
-    // 4次ルンゲ＝クッタ法（RK4）により角度 h = dPhi だけ状態を進める
+    // 4次ルンゲ＝クッタ法（RK4）により角度 h = angleStep だけ状態を進める
     const UDeriv k1 = evalGeodesicODE(uCurr, vCurr, rG);
     const UDeriv k2 = evalGeodesicODE(uCurr + 0.5 * h * k1.du, vCurr + 0.5 * h * k1.dv, rG);
     const UDeriv k3 = evalGeodesicODE(uCurr + 0.5 * h * k2.du, vCurr + 0.5 * h * k2.dv, rG);
@@ -146,7 +146,7 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
 
     const double uNext = uCurr + (h / 6.0) * (k1.du + 2.0 * k2.du + 2.0 * k3.du + k4.du);
     const double vNext = vCurr + (h / 6.0) * (k1.dv + 2.0 * k2.dv + 2.0 * k3.dv + k4.dv);
-    const double phiNext = phiCurr + h;
+    const double angleNext = angleCurr + h;
 
     // 1. 事象の地平面（u >= 1 / r_g）への捕獲判定
     if (uNext >= uCapture)
@@ -154,9 +154,9 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
       const double denom = uNext - uCurr;
       const double frac = (std::abs(denom) > 1e-15) ? std::clamp((uCapture - uCurr) / denom, 0.0, 1.0) : 1.0;
       orbit.outcome = RayOutcome::Captured;
-      orbit.phiEnd = phiCurr + frac * h;
+      orbit.endAngle = angleCurr + frac * h;
       orbit.uEnd = uCapture;
-      orbit.duDphiEnd = vCurr + frac * (vNext - vCurr);
+      orbit.uDerivEnd = vCurr + frac * (vNext - vCurr);
       if (stillIncreasing)
       {
         orbit.periapsisIdx = orbit.u.size() - 1;
@@ -171,9 +171,9 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
       const double denom = uCurr - uNext;
       const double frac = (std::abs(denom) > 1e-15) ? std::clamp((uCurr - uMin) / denom, 0.0, 1.0) : 1.0;
       orbit.outcome = RayOutcome::Escaped;
-      orbit.phiEnd = phiCurr + frac * h;
+      orbit.endAngle = angleCurr + frac * h;
       orbit.uEnd = uMin;
-      orbit.duDphiEnd = vCurr + frac * (vNext - vCurr);
+      orbit.uDerivEnd = vCurr + frac * (vNext - vCurr);
       if (stillIncreasing)
       {
         orbit.periapsisIdx = orbit.u.size() - 1;
@@ -200,14 +200,14 @@ StandardOrbit GeodesicTable::integrateOrbit(double b) const
 
     uCurr = uNext;
     vCurr = vNext;
-    phiCurr = phiNext;
+    angleCurr = angleNext;
   }
 
-  // 3. 掃引角上限による打ち切り
+  // 3. 軌道角上限による打ち切り
   orbit.outcome = RayOutcome::Truncated;
-  orbit.phiEnd = phiCurr;
+  orbit.endAngle = angleCurr;
   orbit.uEnd = uCurr;
-  orbit.duDphiEnd = vCurr;
+  orbit.uDerivEnd = vCurr;
   orbit.uMax = orbit.u[orbit.periapsisIdx];
   return orbit;
 }

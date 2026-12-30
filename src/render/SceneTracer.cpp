@@ -35,23 +35,24 @@ TraceResult SceneTracer::trace(const Vec3 &pos, const Vec3 &dir) const
   const double uIn = 1.0 / scene.rAccretionIn;
   const double uOut = 1.0 / scene.rAccretionOut;
 
-  // 赤道面 z(psi) = r(psi) * (cos(psi)*e1.z + sin(psi)*e2.z) = 0 となる交差角 psi_0 を [0, pi) に正規化
-  double psi0 = std::atan2(-traj.e1().z(), traj.e2().z());
-  while (psi0 < 0.0)
+  // 赤道面 z(travelAngle) = r(travelAngle) * (cos(travelAngle)*e1.z + sin(travelAngle)*e2.z) = 0
+  // となる最初の交差角 firstCrossAngle を [0, pi) に正規化する
+  double firstCrossAngle = std::atan2(-traj.e1().z(), traj.e2().z());
+  while (firstCrossAngle < 0.0)
   {
-    psi0 += constants::kPi;
+    firstCrossAngle += constants::kPi;
   }
-  while (psi0 >= constants::kPi)
+  while (firstCrossAngle >= constants::kPi)
   {
-    psi0 -= constants::kPi;
+    firstCrossAngle -= constants::kPi;
   }
 
   // 軌道終端まで半周（kPi）おきにすべての赤道面交差角を走査し、光子球近傍の高次リングも含めて判定する
-  const double psiEnd = traj.psiEnd();
-  for (double psi = psi0; psi <= psiEnd; psi += constants::kPi)
+  const double maxTravelAngle = traj.maxTravelAngle();
+  for (double travelAngle = firstCrossAngle; travelAngle <= maxTravelAngle; travelAngle += constants::kPi)
   {
     double uHit = 0.0;
-    if (!traj.evalU(psi, uHit))
+    if (!traj.evalU(travelAngle, uHit))
     {
       break;
     }
@@ -63,7 +64,7 @@ TraceResult SceneTracer::trace(const Vec3 &pos, const Vec3 &dir) const
       result.hitDisk = true;
       result.model = traj.model();
       result.outcome = traj.outcome();
-      traj.evalPosition(psi, result.hitPosition);
+      traj.evalPosition(travelAngle, result.hitPosition);
       result.color = Vec3(255.0, 100.0, 0.0);
       return result;
     }
